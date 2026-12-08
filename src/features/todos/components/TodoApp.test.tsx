@@ -43,4 +43,22 @@ describe('TodoApp', () => {
     const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]') as { title: string }[]
     expect(stored.map((t) => t.title)).toEqual(['Keep'])
   })
+
+  it('understands plain English and filters by tag', async () => {
+    render(<TodoApp />)
+    await userEvent.type(
+      screen.getByLabelText('New to-do'),
+      'Grade midterms tomorrow !high #grading',
+    )
+    expect(screen.getByLabelText('Understood as')).toHaveTextContent('Tomorrow')
+    await userEvent.keyboard('{Enter}')
+    await addTodo('Book room #admin')
+
+    expect(screen.getByText('Grade midterms')).toBeInTheDocument()
+    expect(screen.getAllByText('⚑ High')).toHaveLength(1)
+
+    await userEvent.click(screen.getByLabelText('Show #grading'))
+    expect(screen.queryByText('Book room')).not.toBeInTheDocument()
+    expect(screen.getByText('Grade midterms')).toBeInTheDocument()
+  })
 })

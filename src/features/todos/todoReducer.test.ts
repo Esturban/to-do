@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { filterTodos, todoReducer } from './todoReducer.ts'
+import { filterTodos, isOverdue, sortTodos, todoReducer } from './todoReducer.ts'
 import type { Todo } from './types.ts'
 
 const todo = (id: string, completed = false): Todo => ({
@@ -49,6 +49,64 @@ describe('filterTodos', () => {
     ['active', ['a']],
     ['completed', ['b']],
   ] as const)('filter %s', (filter, ids) => {
-    expect(filterTodos(state, filter).map((t) => t.id)).toEqual(ids)
+    expect(filterTodos(state, filter, '2026-12-08').map((t) => t.id)).toEqual(ids)
+  })
+
+  it('"week" keeps open todos due within 7 days, including overdue ones', () => {
+    const dated = [
+      { ...todo('overdue'), due: '2026-12-01' },
+      { ...todo('soon'), due: '2026-12-15' },
+      { ...todo('later'), due: '2026-12-16' },
+      { ...todo('undated') },
+      { ...todo('done', true), due: '2026-12-09' },
+    ]
+    expect(filterTodos(dated, 'week', '2026-12-08').map((t) => t.id)).toEqual(['overdue', 'soon'])
+  })
+
+  it('narrows by tag', () => {
+    const tagged = [{ ...todo('a'), tags: ['grading'] }, todo('b')]
+    expect(filterTodos(tagged, 'all', '2026-12-08', 'grading').map((t) => t.id)).toEqual(['a'])
+  })
+})
+
+describe('add with parsed details', () => {
+  it('stores due, priority and tags', () => {
+    const next = todoReducer([], {
+      type: 'add',
+      id: 'x',
+      createdAt: 1,
+      title: 'Grade',
+      due: '2026-12-11',
+      priority: 'high',
+      tags: ['grading'],
+    })
+    expect(next[0]).toMatchObject({ due: '2026-12-11', priority: 'high', tags: ['grading'] })
+  })
+})
+
+describe('sortTodos / isOverdue', () => {
+  it('puts open, high-priority, soonest-due first', () => {
+    const list = [
+      { ...todo('done', true), priority: 'high' as const },
+      { ...todo('plain') },
+      { ...todo('late'), due: '2026-12-20' },
+      { ...todo('soon'), due: '2026-12-09' },
+      { ...todo('urgent'), priority: 'high' as const },
+      { ...todo('low'), priority: 'low' as const },
+    ]
+    expect(sortTodos(list).map((t) => t.id)).toEqual([
+      'urgent',
+      'soon',
+      'late',
+      'plain',
+      'low',
+      'done',
+    ])
+  })
+
+  it('flags open todos due before today', () => {
+    expect(isOverdue({ ...todo('a'), due: '2026-12-07' }, '2026-12-08')).toBe(true)
+    expect(isOverdue({ ...todo('a'), due: '2026-12-08' }, '2026-12-08')).toBe(false)
+    expect(isOverdue({ ...todo('a', true), due: '2026-12-01' }, '2026-12-08')).toBe(false)
   })
 })

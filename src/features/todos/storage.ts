@@ -1,6 +1,9 @@
 import type { Todo } from './types.ts'
 
-/** Bump the version suffix when the stored shape changes, and migrate in `loadTodos`. */
+/**
+ * Bump the version suffix when the stored shape changes incompatibly, and migrate in `loadTodos`.
+ * `due`, `priority` and `tags` were added as optional fields, so v1 data still loads unchanged.
+ */
 export const STORAGE_KEY = 'todos:v1'
 
 function isTodo(value: unknown): value is Todo {
@@ -10,7 +13,10 @@ function isTodo(value: unknown): value is Todo {
     typeof v.id === 'string' &&
     typeof v.title === 'string' &&
     typeof v.completed === 'boolean' &&
-    typeof v.createdAt === 'number'
+    typeof v.createdAt === 'number' &&
+    (v.due === undefined || (typeof v.due === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v.due))) &&
+    (v.priority === undefined || v.priority === 'high' || v.priority === 'low') &&
+    (v.tags === undefined || (Array.isArray(v.tags) && v.tags.every((t) => typeof t === 'string')))
   )
 }
 
