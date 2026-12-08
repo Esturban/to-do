@@ -9,6 +9,10 @@ export function TodoApp() {
     visible,
     filter,
     setFilter,
+    tag,
+    setTag,
+    allTags,
+    today,
     activeCount,
     add,
     toggle,
@@ -22,10 +26,28 @@ export function TodoApp() {
 
   return (
     <section className="todos">
-      <TodoForm onAdd={add} />
+      <TodoForm onAdd={add} today={today} />
 
       {todos.length > 0 && (
         <>
+          {allTags.length > 0 && (
+            <div className="todos__tags" role="group" aria-label="Filter by tag">
+              <button type="button" aria-pressed={!tag} onClick={() => setTag(undefined)}>
+                All tags
+              </button>
+              {allTags.map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  aria-pressed={tag === t}
+                  onClick={() => setTag(tag === t ? undefined : t)}
+                >
+                  #{t}
+                </button>
+              ))}
+            </div>
+          )}
+
           <label className="todos__toggle-all">
             <input
               type="checkbox"
@@ -40,11 +62,14 @@ export function TodoApp() {
               <TodoItem
                 key={todo.id}
                 todo={todo}
+                today={today}
                 onToggle={toggle}
                 onEdit={edit}
                 onRemove={remove}
+                onTagClick={setTag}
               />
             ))}
+            {visible.length === 0 && <li className="todos__empty">Nothing here. Nice.</li>}
           </ul>
 
           <footer className="todos__footer">

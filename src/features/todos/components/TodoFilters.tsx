@@ -3,6 +3,7 @@ import type { Filter } from '../types.ts'
 const FILTERS: { value: Filter; label: string }[] = [
   { value: 'all', label: 'All' },
   { value: 'active', label: 'Active' },
+  { value: 'week', label: 'This week' },
   { value: 'completed', label: 'Completed' },
 ]
 
